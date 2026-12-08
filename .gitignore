@@ -34,3 +34,19 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### AI agents ###
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+AGENTS.md
+GEMINI.md
+.gemini/
+.codex/
+.cursor/
+.cursorrules
+.windsurfrules
+.windsurf/
+.clinerules
+.github/copilot-instructions.md
+.aider*
