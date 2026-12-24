@@ -1,10 +1,10 @@
 # Spotify Backend
 
-为 Spotify 风格的 Android 客户端提供本地模拟数据。服务用 Ktor 和 Netty 提供首页推荐、歌单详情和 MP3 文件。所有数据都随项目打包，无需数据库、账号或 Spotify API 密钥。
+A local mock server for a Spotify-style Android client. Built with Ktor and Netty, it serves a home feed, playlists, and MP3 files. All data ships with the project, so you don't need a database, an account, or a Spotify API key.
 
-## 快速启动
+## Quick start
 
-准备 JDK 11，在项目根目录运行以下命令。项目自带 Gradle Wrapper，首次运行需要联网下载 Gradle 和依赖。
+Install JDK 11, then run the command for your system from the project root. The Gradle Wrapper is included; the first run needs an internet connection to download Gradle and the dependencies.
 
 **Windows PowerShell**
 
@@ -18,21 +18,29 @@
 sh ./gradlew run
 ```
 
-服务监听 `0.0.0.0:8080`。在电脑浏览器打开 [http://localhost:8080/](http://localhost:8080/)，看到 `Hello World!` 即表示启动成功。按 `Ctrl+C` 停止服务。
+The server listens on `0.0.0.0:8080`. Open [http://localhost:8080/](http://localhost:8080/) in a browser on the same computer; if you see `Hello World!`, it is running. Press `Ctrl+C` to stop it.
 
-## 从首页到播放
+## API
 
-以下链接可在运行服务的电脑上直接打开。所有接口均使用 `GET`。
+All endpoints use `GET`. The links below work on the computer running the server.
 
-| 路径 | 返回内容 |
+| Path | Returns |
 | --- | --- |
-| [`/`](http://localhost:8080/) | 文本 `Hello World!` |
-| [`/feed`](http://localhost:8080/feed) | 首页分区数组，每个分区包含 `section_title` 和 `albums` |
-| [`/playlists`](http://localhost:8080/playlists) | 全部歌单，每个歌单包含 `id` 和 `songs` |
-| [`/playlist/{id}`](http://localhost:8080/playlist/1) | 指定 ID 的单个歌单 |
-| [`/songs/{文件名}.mp3`](http://localhost:8080/songs/LeeSSang_Hexagonal.mp3) | 对应的 MP3 文件 |
+| [`/`](http://localhost:8080/) | The text `Hello World!` |
+| [`/feed`](http://localhost:8080/feed) | An array of home feed sections, each with a `section_title` and `albums` |
+| [`/playlists`](http://localhost:8080/playlists) | All playlists, each with an `id` and `songs` |
+| [`/playlist/{id}`](http://localhost:8080/playlist/1) | The playlist with the given ID, or `null` (still with status 200) if there is no match |
+| [`/songs/{filename}.mp3`](http://localhost:8080/songs/LeeSSang_Hexagonal.mp3) | The matching MP3 file |
 
-以专辑 **Hexagonal** 为例，客户端从 `/feed` 取得专辑的 `id` 值 `1`，请求 `/playlist/1`，再把 `songs[0].src` 交给播放器。第一首歌的数据如下。
+### From feed to playback
+
+An album's `id` in the feed is also its playlist ID. To play the album **Hexagonal**, for example, the client:
+
+1. Gets the album's `id`, `1`, from `/feed`.
+2. Requests `/playlist/1`.
+3. Passes `songs[0].src` to the player.
+
+The first song in that playlist looks like this:
 
 ```json
 {
@@ -43,37 +51,37 @@ sh ./gradlew run
 }
 ```
 
-### Android 联调
+## Connecting an Android client
 
-歌单中的 `src` 是预先写好的绝对地址，不会随客户端的 API 地址自动变化。如果能加载歌单却无法播放，请先检查播放器实际访问的地址。
+`10.0.2.2` is the Android emulator's alias for the host computer. Each `src` is a fixed absolute URL that uses this address, and it does not change with the client's API base URL. If playlists load but songs don't play, first check which address the player is requesting.
 
-| 运行客户端的位置 | API 基础地址 | 音频地址 |
+| Client runs on | API base URL | Audio URL |
 | --- | --- | --- |
-| Android Studio 模拟器 | `http://10.0.2.2:8080/` | 直接使用返回的 `src` |
-| 开发电脑 | `http://localhost:8080/` | 测试时将 `src` 中的 `10.0.2.2` 换成 `localhost` |
-| 同一局域网内的真机 | `http://<电脑局域网 IP>:8080/` | 将 `src` 中的 `10.0.2.2` 换成同一台电脑的局域网 IP |
+| Android Studio emulator | `http://10.0.2.2:8080/` | Use `src` as returned |
+| Development computer | `http://localhost:8080/` | Replace `10.0.2.2` in `src` with `localhost` |
+| Physical device on the same LAN | `http://<computer's LAN IP>:8080/` | Replace `10.0.2.2` in `src` with the computer's LAN IP |
 
-## 更新数据
+## Updating the data
 
-1. 将 MP3 放入 [static/songs/](src/main/resources/static/songs/)，保留文件名的大小写和扩展名。
-2. 在 [playlists.json](src/main/resources/playlists.json) 的对应歌单中添加歌曲，按上面的示例填写四个字符串字段。`src` 的文件名必须与 MP3 一致。
-3. 如果要在首页展示新歌单，在 [feed.json](src/main/resources/feed.json) 的 `albums` 中添加同 ID 的专辑。同一专辑可以出现在多个分区。
-4. 重启服务以加载资源。如果使用打包后的 JAR，先重新打包再启动。
+1. Add the MP3 to [static/songs/](src/main/resources/static/songs/).
+2. Add the song to its playlist in [playlists.json](src/main/resources/playlists.json). Fill in all four string fields shown in the example above. The filename in `src` must match the MP3 exactly, including case and extension.
+3. To show a new playlist on the home feed, add an album with the same ID to an `albums` array in [feed.json](src/main/resources/feed.json). An album can appear in more than one section.
+4. Restart the server to load the changes. If you run the packaged JAR, rebuild it first.
 
-`/feed` 和 `/playlists` 直接返回 JSON 文件内容，`/playlist/{id}` 会先解析整个歌单文件。给歌单或歌曲新增字段时，请同步更新 [Application.kt](src/main/kotlin/com/laioffer/Application.kt) 中的 `Playlist` 或 `Song`，否则详情接口可能解析失败。
+`/feed` and `/playlists` return the JSON files as they are, but `/playlist/{id}` parses all of `playlists.json` into Kotlin models. If you add a field to a playlist or song, also add it to `Playlist` or `Song` in [Application.kt](src/main/kotlin/com/laioffer/Application.kt); otherwise, `/playlist/{id}` will fail.
 
-## 构建与测试
+## Building and testing
 
-项目使用 Kotlin 1.8.10、Ktor 2.2.4 和 Gradle 7.5.1。以下命令适用于 PowerShell，macOS 和 Linux 用户可将 `.\gradlew.bat` 换成 `sh ./gradlew`。
+The project uses Kotlin 1.8.10, Ktor 2.2.4, and Gradle 7.5.1. The commands below are for PowerShell; on macOS or Linux, replace `.\gradlew.bat` with `sh ./gradlew`.
 
-| 命令 | 用途 |
+| Command | Purpose |
 | --- | --- |
-| `.\gradlew.bat run -Pdevelopment` | 启用 Ktor 开发模式 |
-| `.\gradlew.bat test` | 运行测试，当前 [ApplicationTest](src/test/kotlin/com/laioffer/ApplicationTest.kt) 尚无测试用例 |
-| `.\gradlew.bat build` | 构建项目并运行检查 |
-| `.\gradlew.bat buildFatJar` | 将应用、依赖和资源打包到 `build/libs/` |
+| `.\gradlew.bat run -Pdevelopment` | Run the server in Ktor development mode |
+| `.\gradlew.bat test` | Run the tests; [ApplicationTest](src/test/kotlin/com/laioffer/ApplicationTest.kt) has no test cases yet |
+| `.\gradlew.bat build` | Build the project and run all checks |
+| `.\gradlew.bat buildFatJar` | Package the app, dependencies, and resources into a JAR in `build/libs/` |
 
-打包后可在项目根目录直接启动服务。
+After running `buildFatJar`, you can start the server from the project root. `java -version` must report 11 or later:
 
 ```sh
 java -jar "build/libs/com.laioffer.spotify_backend-all.jar"
